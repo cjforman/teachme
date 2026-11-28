@@ -65,6 +65,30 @@ Read <path to this repository>/skills/teachme/SKILL.md and docs/SPEC.md, and act
 teachme: <topic, paper or file>
 ```
 
+## Someone to talk to during a session
+
+While you take a session, the teacher stays silent. If you want to talk
+about the card or question in front of you, start a second agent session
+in the same project folder. It is called the teacher in the room.
+
+1. When the teacher gives you the app's address, it also gives you a short
+   brief with your paths filled in. (The template is in
+   `skills/teachme/SKILL.md`, under "The teacher in the room".)
+2. Open a second session in the same project folder and paste the brief as
+   your first message.
+3. Talk to it as you work.
+
+What it does: each time you speak, it reads the session log, so it knows
+which step you have reached and what you answered. It will clarify a
+question, define a term or explain a principle with a different example.
+After you have answered, it discusses your answer in full. It passes your
+complaints about the teaching to the teacher, who reads them when grading.
+
+What it does not do: it does not watch your screen or interrupt you, it
+does not tell you an answer before you have attempted the question, it
+does not mark anything, and nothing you say to it counts as evidence that
+you understand.
+
 ## Choosing the Python that teachme uses
 
 The teacher runs teachme through a wrapper script, `scripts/teachme.ps1`

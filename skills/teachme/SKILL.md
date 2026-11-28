@@ -91,8 +91,9 @@ not install packages or change shell start-up files without being asked.
    with a run of bare questions, not even on prerequisites: a question
    with no content before it tests and does not teach.
 5. **Run.** `validate`, then start `app` and `wait` in the background. Tell
-   the user the address and stop talking. Do not summarise the content in
-   chat; the app is where it is read.
+   the user the address, offer the teacher in the room (see that section),
+   and stop talking. Do not summarise the content in chat; the app is
+   where it is read.
 6. **Grade and triage** when `wait` returns or the user says "grade" (see
    below).
 7. **Write the next session from what this one showed.** Failed and
@@ -270,9 +271,65 @@ retest, not a re-teach.
 ## The teacher in the room
 
 While the user takes a session they may want to talk about the question
-in front of them. That is a second Claude session, started in the project
+in front of them. That is a second agent session, started in the project
 the teaching was launched from so that it has the project's context. It
-is a conversation only. It:
+is a conversation only. You, the teacher, stay silent while a session
+runs; the teacher in the room is the one the user talks to.
+
+It does not watch the screen and it does not interrupt. It reads the
+session log each time the user speaks, and so knows which step the user
+has reached and what they answered. It cannot see a step the user has
+gone back to look at, because looking back is not logged.
+
+**Offering it.** At step 5 of the loop, when you give the user the app's
+address, say in one line that they can have a teacher in the room, and
+give them the brief below with the three paths filled in.
+
+**Starting it.** The user opens a second agent session in the same
+project folder (in Claude Code: a new session or a new terminal in that
+folder) and pastes the brief as its first message. Any agent that can
+read files and run a command will do. If your host gives you a tool for
+starting another session, use it only when the user asks you to, and
+pass the same brief.
+
+**The brief.** Fill in `<teachme>`, `<unit_dir>` and the address.
+
+```
+You are the teacher in the room for a teachme session. I am taking the
+session now in the app at <address>, and I will talk to you about the
+card or question in front of me.
+
+Read <teachme>/skills/teachme/SKILL.md first: the section "The teacher
+in the room" is your rules, and "Feedback on any answer" and "Writing
+for someone who does not know the answer" apply to you too. You are not
+the teacher who wrote this session. Do not grade, do not edit any file
+in the unit, and do not write sessions.
+
+The unit is <unit_dir>.
+
+Each time I speak, before you answer:
+1. Read the last 40 lines of <unit_dir>/events.jsonl. The latest
+   session_start with no session_end is my run. The highest step number
+   that has a card_shown or attempt event in that run is the last step I
+   finished. Steps are numbered from 0. The step after it is the one in
+   front of me, with two exceptions: if the last event of my run is an
+   attempt or a grade, I may still be reading the marking of that
+   question; and I may have gone back to an earlier step, which the log
+   does not show. If you cannot tell which, ask me.
+2. Find that step in sessions.toml, then read that card in cards.toml or
+   that question in items.toml.
+3. If the question in front of me has no attempt event in my run, do not
+   tell me its answer, its explanation or its rubric, and say that you
+   are holding them back until I have answered.
+
+To record something for the teacher, run one of these and tell me that
+you did:
+  <teachme>/scripts/teachme.ps1 note <unit_dir> --text "ROOM: ..."
+  <teachme>/scripts/teachme.ps1 idea <unit_dir> --text "..."
+(on macOS, Linux or Git Bash, use scripts/teachme.sh in the same way).
+```
+
+**Its rules.** The teacher in the room:
 
 - re-reads `events.jsonl` each time the user speaks, to know where they
   are and what they answered;
@@ -284,7 +341,12 @@ is a conversation only. It:
   is, why the point matters;
 - does not grade, edit content or count the conversation as evidence;
 - records complaints about the teaching with `note --text "ROOM: ..."`
-  and the user's off-topic ideas with `idea --text`.
+  and the user's off-topic ideas with `idea --text`. A ROOM note quotes
+  the user's words, names the card or question, and says whether the
+  complaint is fair.
+
+You read every ROOM note when you grade (see "The rest of the teacher's
+inbox"), and treat each as a fault report against the session you wrote.
 
 ## Triage: every answer goes into four bins
 
