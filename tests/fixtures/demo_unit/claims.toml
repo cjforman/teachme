@@ -1,0 +1,38 @@
+[[claim]]
+id = "P1"
+statement = '''The natural logarithm undoes the exponential: $\ln(e^x) = x$.'''
+levels = ["recall"]
+prereqs = []
+prerequisite = true
+grounding = "agreed"
+
+[claim.agent]
+status = "verified"
+evidence = "Definition of ln as the inverse of exp."
+checked = "2026-11-27"
+
+[[claim]]
+id = "H1"
+statement = '''For $N(t) = N_0 e^{-\lambda t}$ the time to halve is $t_{1/2} = \ln 2 / \lambda$, whatever $N_0$ is.'''
+levels = ["apply"]
+prereqs = ["P1"]
+prerequisite = false
+grounding = "agreed"
+
+[claim.agent]
+status = "verified"
+evidence = "Solve e^{-λt} = 1/2 for t; checked numerically: ln(2)/0.1 = 6.931."
+checked = "2026-11-27"
+
+[[claim]]
+id = "H2"
+statement = '''After $n$ half-lives the fraction left is $2^{-n}$.'''
+levels = ["explain"]
+prereqs = ["H1"]
+prerequisite = false
+grounding = "agreed"
+
+[claim.agent]
+status = "verified"
+evidence = "Each half-life multiplies N by 1/2, so n of them multiply by (1/2)^n."
+checked = "2026-11-27"

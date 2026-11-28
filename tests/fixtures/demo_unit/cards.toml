@@ -1,0 +1,22 @@
+[[card]]
+id = "c1"
+claims = ["H1"]
+form = "derivation"
+title = "Halving time does not depend on where you start"
+body = '''Set $N(t) = N_0/2$ in $N(t) = N_0 e^{-\lambda t}$. The $N_0$ cancels:
+
+
+$$
+e^{-\lambda t} = \tfrac12 \quad\Rightarrow\quad t_{1/2} = \frac{\ln 2}{\lambda}.
+$$
+
+
+So a sample of a million atoms and a sample of ten halve in the same time.'''
+
+[[card]]
+id = "c2"
+claims = ["H2"]
+form = "worked_example"
+title = "Half-lives compound"
+body = '''Each half-life multiplies what is left by $\tfrac12$. After three half-lives
+$\tfrac12 \cdot \tfrac12 \cdot \tfrac12 = \tfrac18$ is left, and after $n$ the fraction is $2^{-n}$.'''

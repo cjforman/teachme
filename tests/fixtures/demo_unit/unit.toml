@@ -1,0 +1,10 @@
+id = "demo.H1"
+title = "Half-life in exponential decay"
+budget_minutes = 25
+max_new_claims = 5
+scope_in = ["Exponential decay with a constant rate"]
+scope_out = ["Decay chains", "Statistical fluctuations"]
+
+[[source]]
+key = "textbook"
+cite = "Any introductory physics textbook, chapter on radioactivity"

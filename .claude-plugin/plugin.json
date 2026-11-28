@@ -1,0 +1,9 @@
+{
+  "name": "teachme",
+  "description": "Breaks a paper, a topic or any body of information into small claims, teaches them one screen at a time, and tests you on each until the recorded evidence shows you understand.",
+  "author": { "name": "cjforman" },
+  "homepage": "https://github.com/cjforman/teachme",
+  "repository": "https://github.com/cjforman/teachme",
+  "license": "MIT",
+  "keywords": ["teaching", "learning", "testing", "papers", "understanding"]
+}

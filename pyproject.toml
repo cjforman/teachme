@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "teachme"
+version = "0.1.0"
+description = "Claim-by-claim teaching: a file store, a CLI for the teacher and a Streamlit app for the human."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = ["streamlit"]
+
+[project.scripts]
+teachme = "teachme.cli:main"
+
+[tool.setuptools]
+packages = ["teachme"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

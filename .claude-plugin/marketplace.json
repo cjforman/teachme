@@ -1,0 +1,11 @@
+{
+  "name": "teachme",
+  "owner": { "name": "cjforman" },
+  "plugins": [
+    {
+      "name": "teachme",
+      "source": "./",
+      "description": "Breaks a paper, a topic or any body of information into small claims, teaches them one screen at a time, and tests you on each until the recorded evidence shows you understand."
+    }
+  ]
+}

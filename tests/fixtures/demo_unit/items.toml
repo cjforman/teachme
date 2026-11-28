@@ -1,0 +1,68 @@
+[[item]]
+id = "i1"
+claim = "P1"
+level = "recall"
+kind = "mcq"
+diagnostic = true
+prompt = '''What is $\ln(e^{3})$?'''
+explanation = '''$\ln$ is the inverse of $e^x$, so $\ln(e^{3}) = 3$.'''
+intuition = '''$e^x$ asks "what do I get if I grow for time $x$?"; $\ln$ asks "how long did I grow to get this?". Asked of $e^3$, the answer is 3.'''
+options = ['$e^3$', '$3$', '$\ln 3$', '$1/3$']
+answer = 1
+misconceptions = { "0" = "Treating ln as doing nothing to the exponential.", "2" = "Applying ln to the exponent instead of the whole power." }
+missed = { "0" = ["undo"], "2" = ["undo", "whole"] }
+[[item.point]]
+id = "undo"
+must = "$\\ln$ and $e^x$ cancel: $\\ln(e^x) = x$."
+why = "Every half-life calculation solves $e^{-\\lambda t} = \\tfrac12$ by taking the log of both sides."
+[[item.point]]
+id = "whole"
+must = "The log acts on the whole power $e^{3}$, not on the exponent alone."
+why = "Taking the log of the exponent gives $\\ln 3$, a different number."
+
+[[item]]
+id = "i2"
+claim = "H1"
+level = "apply"
+kind = "numeric"
+diagnostic = false
+prompt = '''A substance decays with $\lambda = 0.1$ per minute. What is its half-life in minutes?'''
+explanation = '''$t_{1/2} = \ln 2 / 0.1 \approx 6.93$ minutes.'''
+intuition = '''A decay rate of 0.1 per minute loses about a tenth each minute, so halving takes a bit under ten minutes: about 7.'''
+answer = 6.931
+tolerance = 0.05
+decimals = 2
+unit = "min"
+[[item.point]]
+id = "divide"
+must = "The half-life is $\\ln 2$ divided by $\\lambda$."
+why = "A faster decay (larger $\\lambda$) must give a shorter half-life, so $\\lambda$ goes underneath."
+[[item.point]]
+id = "ln2"
+must = "The factor is $\\ln 2 \\approx 0.693$."
+why = "It comes from solving $e^{-\\lambda t} = \\tfrac12$."
+[[item.near]]
+value = 0.0693
+tolerance = 0.001
+feedback = '''Right ingredients, wrong operation: 0.069 is $\lambda \ln 2$. The half-life is $\ln 2$ divided by $\lambda$.'''
+missed = ["divide"]
+
+[[item]]
+id = "i3"
+claim = "H2"
+level = "explain"
+kind = "free"
+diagnostic = false
+prompt = '''In your own words: why is the fraction left after $n$ half-lives equal to $2^{-n}$?'''
+explanation = '''Every half-life multiplies the amount by one half, independent of the amount, so $n$ of them multiply by $(1/2)^n$.'''
+intuition = '''Fold a sheet of paper in half again and again: each fold halves what you had, so three folds leave an eighth.'''
+rubric = ["Each half-life halves what is left", "The halvings multiply, giving (1/2)^n"]
+watch_for = ["Subtracting a fixed amount each half-life (linear decay)"]
+[[item.point]]
+id = "halves"
+must = "Each half-life halves what is left, whatever the amount."
+why = "This is what makes the half-life a constant of the substance."
+[[item.point]]
+id = "multiply"
+must = "The halvings multiply, giving $(1/2)^n$."
+why = "Adding or subtracting fixed amounts would give linear decay instead."

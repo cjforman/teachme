@@ -1,0 +1,5 @@
+[[session]]
+id = "S1"
+title = "Half-life from the decay law"
+status = "ready"
+steps = ["item:i1", "card:c1", "item:i2", "card:c2", "item:i3"]
