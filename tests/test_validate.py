@@ -65,10 +65,32 @@ def test_mcq_too_few_options():
     assert any("at least 3" in e for e in errors)
 
 
-@pytest.mark.parametrize("drop", ["answer", "tolerance"])
-def test_numeric_missing_key(drop):
-    errors, _ = mutate(lambda c: by_id(c["items"], "i2").pop(drop))
-    assert any("numeric" in e for e in errors)
+def test_numeric_needs_an_answer_and_not_a_tolerance():
+    errors, _ = mutate(lambda c: by_id(c["items"], "i2").pop("answer"))
+    assert any("numeric answer" in e for e in errors)
+    assert mutate(lambda c: by_id(c["items"], "i2").pop("tolerance")) == ([], [])
+
+
+@pytest.mark.parametrize("key", ["tolerance", "rel_tolerance"])
+@pytest.mark.parametrize("bad", [-0.1, "0.1", True])
+def test_numeric_tolerances_are_numbers_zero_or_more(key, bad):
+    errors, _ = mutate(lambda c: by_id(c["items"], "i2").update({key: bad}))
+    assert any("i2" in e and "zero or more" in e for e in errors)
+
+
+def test_zero_answer_needs_an_absolute_tolerance():
+    errors, _ = mutate(lambda c: by_id(c["items"], "i2").update(answer=0.0, tolerance=0, near=[]))
+    assert any("i2" in e and "answer of 0" in e for e in errors)
+    errors, _ = mutate(lambda c: by_id(c["items"], "i2").update(answer=0.0, tolerance=0.01, near=[]))
+    assert errors == []
+
+
+def test_near_value_inside_the_passing_range_is_refused():
+    slip = {"value": 7.2, "feedback": "x"}   # 6.931 passes up to 7.28 at the default 5 percent
+    errors, _ = mutate(lambda c: by_id(c["items"], "i2").update(near=[slip]))
+    assert any("near[0]" in e and "inside the range" in e for e in errors)
+    errors, _ = mutate(lambda c: by_id(c["items"], "i2").update(near=[slip], rel_tolerance=0.01))
+    assert errors == []
 
 
 @pytest.mark.parametrize("rubric", [None, [], [""]])

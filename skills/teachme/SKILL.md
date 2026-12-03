@@ -200,15 +200,29 @@ mcq options are each a real misconception, with its diagnosis written out.
 
 Numeric items:
 
-- Set `decimals` to the places the key should be shown to, quote the
-  answer to that many places in the explanation, and set the tolerance
-  loose enough that any sensible rounding passes.
+- A rounded answer is the same answer. The app passes any number within
+  5 percent of the key, so a learner who rounds to two significant
+  figures, or works with rounded constants, passes. Leave `tolerance` and
+  `rel_tolerance` out unless the answer is exact (a count, a simple
+  fraction such as 0.2): then set `rel_tolerance = 0` and a small
+  `tolerance`. An answer of 0 always needs a `tolerance`. Never mark an
+  answer down for its rounding, and never ask for a number of decimal
+  places or significant figures.
+- The learner may write a number as `0.000306`, `3.06e-4` or
+  `3.06x10^-4`; the app reads all three as one number. Do not ask for a
+  notation in the prompt, and do not regrade on notation.
+- Set `decimals` to the places the key should be shown to, and quote the
+  answer to that many places in the explanation. A key smaller than 0.001,
+  or a million or more, is shown in powers of ten, and `decimals` is then
+  the places of the leading number (`decimals = 2` shows 3.06 × 10^-19).
 - List the foreseeable slips as `near` entries: a flipped sign, the wrong
   unit or logarithm base, an inverted ratio, a percentage, a neighbouring
   quantity (an ingredient of the answer given in place of the answer).
   Each entry's feedback states a fact about the number entered, says what
   in it is right, then names the slip. Compute each `near` value in the
-  unit's script with the keys.
+  unit's script with the keys. A `near` value within 5 percent of the key
+  would be passed as right, and `validate` refuses it: if that slip
+  matters, set a smaller `rel_tolerance` on the item.
 
 ## Feedback on any answer
 

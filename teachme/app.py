@@ -4,7 +4,6 @@ streamlit run teachme/app.py -- --unit <unit_dir>     (fallback: env TEACHME_UNI
 """
 
 import argparse
-import math
 import os
 import random
 import sys
@@ -18,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import streamlit as st  # noqa: E402
 
 from teachme import state, store  # noqa: E402
-from teachme.grading import grade_numeric  # noqa: E402
+from teachme.grading import grade_numeric, parse_number  # noqa: E402
 from teachme.validate import validate  # noqa: E402
 
 PAGES = ["Session", "Feedback", "Ledger", "Ideas", "Comments"]
@@ -140,12 +139,10 @@ def on_submit(item, akey, ckey, wkey):
             return
         response = int(raw)
     elif kind == "numeric":
-        try:
-            response = float(str(raw or "").strip())
-        except ValueError:
-            response = None
-        if response is None or not math.isfinite(response):
-            ss.submit_msg = "Enter a number."
+        response = parse_number(raw)
+        if response is None:
+            ss.submit_msg = ("That was not read as one number, so nothing was submitted. "
+                             "Write it like 0.25, 2.5e-3 or 2.5x10^-3.")
             return
     else:
         response = (raw or "").strip()
@@ -362,7 +359,8 @@ def show_item(item, run, k):
                  key=akey, disabled=answered)
     elif item["kind"] == "numeric":
         label = "Your answer" + (f" ({item['unit']})" if item.get("unit") else "")
-        st.text_input(label, key=akey, disabled=answered)
+        st.text_input(label, key=akey, disabled=answered,
+                      placeholder="A number. Powers of ten: 2e-3 or 2x10^-3")
     else:
         st.text_area("Your answer", key=akey, disabled=answered)
     if item["kind"] != "free":

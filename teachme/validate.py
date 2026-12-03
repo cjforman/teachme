@@ -1,4 +1,5 @@
 """Validation (SPEC section 3). validate(content) -> (errors, warnings)."""
+from teachme.grading import band
 
 LEVELS = {"recall", "explain", "apply", "defend"}
 DEFAULT_MAX_NEW_CLAIMS = 5
@@ -92,8 +93,15 @@ def validate(content):
                     errors.append(f"item {iid}: missed key {key!r} is not a valid option index")
                 unknown(f"option {key}", ids)
         elif kind == "numeric":
-            if not (_is_num(i.get("answer")) and _is_num(i.get("tolerance"))):
-                errors.append(f"item {iid}: numeric item needs a numeric answer and tolerance")
+            answer, widths = i.get("answer"), [i.get(k) for k in ("tolerance", "rel_tolerance")]
+            checkable = _is_num(answer) and all(w is None or (_is_num(w) and w >= 0) for w in widths)
+            if not _is_num(answer):
+                errors.append(f"item {iid}: numeric item needs a numeric answer")
+            elif not checkable:
+                errors.append(f"item {iid}: tolerance and rel_tolerance must be numbers, zero or more")
+            elif answer == 0 and not widths[0]:
+                errors.append(f"item {iid}: an answer of 0 needs an absolute `tolerance` above zero, "
+                              "because a percentage of 0 is 0")
             places = i.get("decimals")
             if places is not None and not (_is_int(places) and places >= 0):
                 errors.append(f"item {iid}: decimals {places!r} is not a whole number of places")
@@ -102,6 +110,10 @@ def validate(content):
                     errors.append(f"item {iid}: near[{n}] needs a numeric value and a feedback text")
                 if near.get("result", "partial") not in ("partial", "fail"):
                     errors.append(f"item {iid}: near[{n}] result {near.get('result')!r} is not partial or fail")
+                if checkable and _is_num(near.get("value")) and abs(near["value"] - answer) <= band(i, answer):
+                    errors.append(f"item {iid}: near[{n}] value {near['value']!r} is inside the range the app "
+                                  f"passes as right ({answer!r} ± {band(i, answer):g}), so its feedback would "
+                                  "never be shown; set a smaller `rel_tolerance` or remove the entry")
                 unknown(f"near[{n}]", near.get("missed", []))
             if "decimal place" in i.get("prompt", "") and places is None:
                 warnings.append(f"item {iid}: the prompt asks for decimal places but `decimals` is not set")

@@ -124,6 +124,22 @@ def test_numeric_near_miss_says_what_was_right(unit, monkeypatch):
     assert "6.931" not in g["feedback"] and "±" not in g["feedback"]
 
 
+def test_numeric_answer_in_powers_of_ten(unit, monkeypatch):
+    monkeypatch.setenv("TEACHME_UNIT", str(unit))
+    start_at_step(unit, 2)
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.text_input(key="ans_R_2").input("7 times ten")
+    at.radio(key="conf_R_2").set_value(3).run()
+    at.button(key="submit_R_2").click().run()
+    assert any("not read as one number" in w.value for w in at.warning)
+    assert store.read_events(unit)[-1]["type"] != "attempt"       # nothing was submitted
+    at.text_input(key="ans_R_2").input("0.7 x 10^1").run()         # the key is 6.93: 7 is that, rounded
+    at.button(key="submit_R_2").click().run()
+    assert not at.exception and any(s.value == "Right." for s in at.success)
+    attempt, grade = store.read_events(unit)[-2:]
+    assert attempt["response"] == 7.0 and grade["result"] == "pass"
+
+
 def start_at_step(unit, step):
     """A run R of S1 with steps before `step` done (step 0 mcq, 1 card, 2 numeric, 3 card, 4 free)."""
     store.append_event(unit, {"type": "session_start", "session": "S1", "run": "R"})

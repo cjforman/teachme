@@ -92,8 +92,9 @@ missed = { "0" = ["sign"], "1" = ["sign", "base"] }             # optional: poin
 
 # kind = "numeric"
 answer = 0.693
-tolerance = 0.005
-decimals = 2                                 # optional: places the prompt asks for; the key is shown to this many
+rel_tolerance = 0.05                         # optional, default 0.05: a number within this fraction of the answer passes
+tolerance = 0.005                            # optional, default 0: an absolute width; the wider of the two is used
+decimals = 2                                 # optional: places the key is shown to (see section 5)
 unit = "nats"                                # optional label
 
 # kind = "free"
@@ -107,7 +108,7 @@ why = '''Why the point matters: the teaching point.'''
 
 [[item.near]]                                # numeric only; optional, repeatable: a wrong number whose slip can be named
 value = -0.693
-tolerance = 0.005                            # optional, defaults to the item's
+tolerance = 0.005                            # optional, defaults to the item's; widened by rel_tolerance as the answer is
 result = "partial"                           # partial (default) | fail
 feedback = '''What was right, then where the slip is.'''
 missed = ["sign"]                            # optional: point ids this slip misses
@@ -192,9 +193,12 @@ Errors (exit code 1):
 - a card, item, prereq or session step that names something missing
 - a required level outside the four allowed
 - an mcq whose `answer` is not a valid index, or with fewer than 3 options
-- a numeric item without `answer` and `tolerance`, with a `decimals` that
-  is not a whole number of places, or with a `near` entry lacking a numeric
-  `value` or a `feedback` text, or whose `result` is not partial or fail
+- a numeric item without a numeric `answer`; with a `tolerance` or
+  `rel_tolerance` that is not a number, zero or more; with an `answer` of 0
+  and no `tolerance` above zero; with a `decimals` that is not a whole
+  number of places; or with a `near` entry lacking a numeric `value` or a
+  `feedback` text, or whose `result` is not partial or fail, or whose
+  `value` lies inside the range that passes as the answer
 - a free item with neither a non-empty `rubric` nor at least one point
 - a point without a non-empty `id`, `must` or `why`; two points with the
   same id in one item
@@ -297,12 +301,22 @@ unclear, wrong or unfair in a card, a question, a mark or the app.
     stable across reruns. On submit, log the attempt and an app grade, then
     show right or wrong, the misconception text for the chosen option if
     there is one, and the rubric block (below). Then Continue.
-  - numeric: text input parsed as a float; an unparseable entry is not
-    submitted. A pass is `abs(x - answer) <= tolerance`. Otherwise the app
+  - numeric: text input read as one number. These all read as the same
+    number: `0.000306`, `3.06e-4`, `3.06 E-4`, `3.06x10^-4`,
+    `3.06 × 10^-4`, `3.06*10**-4`, `3.06 \times 10^{-4}`, `3.06·10⁻⁴`.
+    Spaces are ignored. Nothing is worked out (`1/4` is not read). An
+    entry that is not read is not submitted, and the app says which forms
+    it reads. A pass is `abs(x - answer) <= band`, where `band` is the
+    larger of `tolerance` (default 0) and `rel_tolerance` (default 0.05)
+    times `abs(answer)`: by default a number within 5 percent of the key
+    passes, so a rounded answer is the same answer. Otherwise the app
     looks for a slip it can name: first the item's `near` entries, in
-    order, then a flipped sign (partial). The feedback says what was right
+    order, each with a band worked out the same way round its own `value`,
+    then a flipped sign (partial). The feedback says what was right
     and where the slip is, then gives the key to `decimals` places and
-    never shows the tolerance. A wrong answer with no named slip is a fail
+    never shows the tolerance. A key smaller than 0.001, or a million or
+    more, is shown in powers of ten (`3.06 × 10^-19`), and `decimals` then
+    counts the places of the leading number. A wrong answer with no named slip is a fail
     with `diagnosed: false`, and says the teacher will look at it. A
     partial is shown as a warning, not an error. Then as mcq.
   - free: text area; an empty answer is not submitted. On submit, log the
