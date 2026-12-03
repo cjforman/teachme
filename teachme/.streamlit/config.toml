@@ -1,0 +1,9 @@
+# The look of the teachme app. Streamlit reads this file because it sits
+# next to teachme/app.py, whatever folder the app is started from.
+#
+# Black page: the green, amber and red of a mark are washed out on white.
+# Only [theme] is set, so the app has one look and no light/dark switch.
+[theme]
+base = "dark"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#1c1c1c"

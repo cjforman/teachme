@@ -116,6 +116,8 @@ changes nothing on your machine outside its own process.
   can.
 - `teachme/cli.py`: `python -m teachme validate|status|pending|review|grade|reply|idea|note|wait|app <unit_dir>`.
 - `teachme/app.py`: the Streamlit app.
+- `teachme/.streamlit/config.toml`: the app's look (a black page, so the
+  colours of a mark stand out).
 - `tests/`: the tests, and a small demonstration unit on radioactive
   half-life.
 
