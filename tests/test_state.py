@@ -174,3 +174,14 @@ def test_step_from_choice():
     assert f("99. No such step", 13) is None
     assert f("Question", 13) is None and f("", 13) is None
     assert f(None, 13) is None and f(True, 13) is None and f(2.0, 13) is None
+
+
+def test_module_skip_lasts_until_a_session_is_started():
+    skip = {"type": "module_skip", "id": "k", "ts": "2026-12-02T10:00:00+00:00"}
+    start = {"type": "session_start", "session": "S1", "run": "R"}
+    end = {"type": "session_end", "session": "S1", "run": "R", "completed": False}
+    assert state.module_skip([]) is None and state.module_skip([start, end]) is None
+    assert state.module_skip([start, skip, end]) == skip   # the open run is closed after the skip
+    assert state.module_skip([skip, start]) is None        # the module was taken up again
+    later = {**skip, "id": "k2"}
+    assert state.module_skip([skip, start, end, later]) == later

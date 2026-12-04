@@ -145,6 +145,7 @@ One JSON object per line. Never rewritten; only appended. Every event has
 | `reply` | `to` (id of a teaching_comment or dispute), `text`, `author` |
 | `dispute` | `id`, `attempt` or `claim`, `text` |
 | `session_end` | `run`, `session`, `elapsed_s`, `completed` (bool) |
+| `module_skip` | `id`; `reason` if the learner gave one; `session` and `run` if a run was open, and `step` if the page held that run |
 | `note` | `text`, `author` |
 
 For `mcq`, `response` is the zero-based index of the option as authored
@@ -185,6 +186,10 @@ A session is complete when a `session_end` with `completed: true` exists
 for it. The next session is the first `ready` session, in file order, that
 is not complete.
 
+A module is skipped when the log holds a `module_skip` with no
+`session_start` after it (`state.module_skip`). Starting a session takes
+the module up again. A skip changes no claim's Human state.
+
 ## 3. Validation (`teachme validate`)
 
 Errors (exit code 1):
@@ -224,14 +229,14 @@ places with no `decimals` set; an item with no points; an item with no
 | Command | Does |
 |---|---|
 | `validate` | section 3 |
-| `status` | prints the ledger: claim, Agent, Human, pending, last attempt |
+| `status` | prints the ledger: claim, Agent, Human, pending, last attempt; then, if the module is skipped, a line "module skipped by the learner on DATE" with the reason if there is one |
 | `pending` | prints JSON: every ungraded free attempt with item prompt, rubric (the item's `rubric`, or else the `must` texts of its points), points (`id`, `must`), watch_for, response, confidence |
 | `grade <attempt_id> --result R --feedback TEXT [--misconception TEXT] [--missed IDS]` | appends a teacher `grade` event; refuses an unknown attempt id. `--missed` is a comma-separated list of point ids (an empty string means none missed); an id that is not a point of the attempt's item is refused (stderr, exit 1, nothing appended). Without `--missed`, a pass stores `missed: []` and other results store no key |
 | `review` | prints JSON with four lists: `numeric_fails` (wrong numeric answers the app could not diagnose and the teacher has not regraded; with `working`, may be null, and `points`), `working` (mcq and numeric attempts with non-empty working whose latest grade is by the app), `comments` (comments on the teaching with no reply), `disputes` (no reply and no later teacher grade) |
 | `reply <id> --text TEXT` | appends a `reply` event to a teaching comment or dispute; refuses an unknown id |
 | `idea --text TEXT [--origin agent]` | appends an `idea` event and rewrites `ideas.md` |
 | `note --text TEXT` | appends a `note` event by the teacher |
-| `wait [--timeout SECONDS]` | blocks, polling the log once a second, until a `session_end` newer than the command's start appears; prints that event and the count of pending attempts; exit 0. On timeout exit 2. |
+| `wait [--timeout SECONDS]` | blocks, polling the log once a second, until a `session_end` or a `module_skip` newer than the command's start appears; prints the first such event and the count of pending attempts; exit 0. A skip made during a run is logged before that run's `session_end`, so the event printed is then the `module_skip`. On timeout exit 2. |
 | `app [--port N]` | launches the Streamlit app on the unit |
 
 Each `working` entry has attempt, ts, item, claim, kind, prompt, response,
@@ -255,9 +260,20 @@ looking back) and confirms in one line. Parking a thought must not move
 the session forward or lose the current answer. Below it, a "Comment on the
 teaching" text area and Send button that appends a `teaching_comment` event
 under the same rules. Park is for new ideas; Comment is for anything
-unclear, wrong or unfair in a card, a question, a mark or the app.
+unclear, wrong or unfair in a card, a question, a mark or the app. Below
+that, unless the module is already skipped, a "Skip this module" popover:
+a line saying that skipping is not evidence and closes an open session, a
+"Why? (optional)" text area, and a "Skip the module" button. The button
+appends a `module_skip` event and then, if the log holds an unfinished run,
+a `session_end` for that run with `completed: false`.
 
 **Session page.**
+- While the module is skipped, the page shows only this: the heading
+  "Module skipped", the date and the reason, a line saying that nothing in
+  the module counts as understood, and what comes next (the teacher starts
+  the next module; if the teacher has not said so, tell the teacher "next
+  module"). If a session is ready, a button "Take this module after all"
+  starts it as a new run.
 - Before start: session title, number of steps, the budget if the unit has one, a Start
   button. If no session is ready, say that the teacher writes the next one
   after grading.

@@ -30,6 +30,9 @@ Status: early, and in daily use by its author. Expect it to change.
    the teaching, and writes the next session from what they show.
 6. A claim counts as held only after you pass it again on a later day.
 
+You can skip a module from the app. A skipped module counts for nothing:
+the teacher moves on, and still reports the module as not demonstrated.
+
 Ideas that come up on the way are logged and not followed. Errors found in
 the source go into an errata file.
 

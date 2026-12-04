@@ -125,6 +125,28 @@ def test_wait_sees_new_session_end(unit, capsys):
     assert '"session_end"' in out and "pending attempts: 1" in out
 
 
+def test_wait_sees_a_module_skip_and_status_reports_it(unit, capsys):
+    def later():
+        time.sleep(0.5)  # the app's order: the skip, then the end of the open run
+        store.append_event(unit, {"type": "module_skip", "id": "k", "reason": "I know this already"})
+        store.append_event(unit, {"type": "session_end", "run": "r", "session": "S1", "elapsed_s": 60,
+                                  "completed": False})
+
+    th = threading.Thread(target=later)
+    th.start()
+    assert main(["wait", str(unit), "--timeout", "10"]) == 0
+    th.join()
+    out = capsys.readouterr().out
+    assert '"module_skip"' in out and '"session_end"' not in out and "pending attempts: 0" in out
+
+    assert main(["status", str(unit)]) == 0
+    assert "module skipped by the learner on 20" in capsys.readouterr().out
+    assert "I know this already" in store.read_events(unit)[-2]["reason"]
+    store.append_event(unit, {"type": "session_start", "session": "S1", "run": "r2"})  # taken up again
+    assert main(["status", str(unit)]) == 0
+    assert "module skipped" not in capsys.readouterr().out
+
+
 def test_review_and_reply(unit, capsys):
     store.append_event(unit, {"type": "teaching_comment", "id": "c1", "text": "Asked for 2 places, showed 3",
                               "session": "S1", "step": 2, "ref": "item:i2"})

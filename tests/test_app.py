@@ -3,7 +3,7 @@ from collections import Counter
 from streamlit.testing.v1 import AppTest
 
 from conftest import ROOT
-from teachme import store
+from teachme import state, store
 
 APP = str(ROOT / "teachme" / "app.py")
 
@@ -328,3 +328,40 @@ def test_no_budget_means_no_clock(unit, monkeypatch):
     assert any("No time limit" in m.value for m in at.markdown) and not any("Budget" in m.value for m in at.markdown)
     at.button(key="start").click().run()
     assert not at.exception and at.caption and not any("minutes" in c.value for c in at.caption)
+
+
+def test_skip_module_mid_session(unit, monkeypatch):
+    monkeypatch.setenv("TEACHME_UNIT", str(unit))
+    start_at_step(unit, 2)
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert at.session_state["step"] == 2
+    at.sidebar.text_area(key="skip_reason").set_value("I know this already.")
+    at.sidebar.button(key="skip").click().run()
+    assert not at.exception
+    skip, end = store.read_events(unit)[-2:]   # the skip is logged before the run is closed
+    assert skip["type"] == "module_skip" and skip["reason"] == "I know this already." and skip["id"]
+    assert skip["run"] == "R" and skip["session"] == "S1" and skip["step"] == 2
+    assert end["type"] == "session_end" and end["run"] == "R" and end["completed"] is False
+    assert "run" not in at.session_state
+    assert any(h.value == "Module skipped" for h in at.header)
+    assert any("I know this already." in m.value for m in at.markdown)
+    assert any("next module" in m.value for m in at.markdown)
+    assert not [b for b in at.sidebar.button if b.key == "skip"]   # nothing left to skip
+    ledger = {r["id"]: r["human"] for r in state.ledger(store.load_unit(unit), store.read_events(unit))}
+    assert not {"demonstrated", "held"} & set(ledger.values())   # a skip is not evidence
+
+    at.button(key="unskip").click().run()   # take the module after all: a new run from the first step
+    assert not at.exception and at.session_state["step"] == 0 and at.session_state["run"] != "R"
+    assert store.read_events(unit)[-1]["type"] == "session_start"
+    assert [b for b in at.sidebar.button if b.key == "skip"]
+
+
+def test_skip_module_before_starting(unit, monkeypatch):
+    monkeypatch.setenv("TEACHME_UNIT", str(unit))
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.sidebar.button(key="skip").click().run()
+    events = store.read_events(unit)
+    assert [e["type"] for e in events] == ["module_skip"] and "reason" not in events[0] and "run" not in events[0]
+    assert any(h.value == "Module skipped" for h in at.header) and at.button(key="unskip")
+    at = AppTest.from_file(APP, default_timeout=30).run()   # the page is reloaded: still skipped
+    assert any(h.value == "Module skipped" for h in at.header)

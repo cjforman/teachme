@@ -95,7 +95,8 @@ not install packages or change shell start-up files without being asked.
    and stop talking. Do not summarise the content in chat; the app is
    where it is read.
 6. **Grade and triage** when `wait` returns or the user says "grade" (see
-   below).
+   below). If `wait` returns a `module_skip`, see "When the learner skips
+   a module".
 7. **Write the next session from what this one showed.** Failed and
    partial claims come back first, taught a different way. Then new claims.
    Do this in the same turn as the grading, without waiting to be asked,
@@ -107,6 +108,31 @@ not install packages or change shell start-up files without being asked.
    its first session the same way; the user can always say stop.
 8. **Retest.** A claim is held only after a pass on a later day. A module
    ends with a closed-book defence session.
+
+## When the learner skips a module
+
+The app has a "Skip this module" button. `wait` then returns a
+`module_skip` event in place of a `session_end`, and `status` on the unit
+prints "module skipped by the learner". The learner may also say "next
+module" in chat. When you see either:
+
+- Do not argue and do not ask the learner to justify the skip. Grade what
+  was answered before the skip in the usual way.
+- A skip is not evidence. The skipped module's claims stay as they are in
+  the ledger, and you never describe them as understood. Record the skip
+  and the learner's reason in the module map.
+- In the same turn, start the next module from the module map: write its
+  first session, start `app` on the next module's unit, and give the
+  learner the new address. The app shows one unit, so the old page will
+  not move on by itself.
+- If the next module depends on claims from the skipped module, do not
+  assume those claims. Open the next module with one question on each of
+  them, as prerequisites, and teach the ones the learner gets wrong.
+- When the user asks whether they are ready to publish or present, list
+  every skipped module as not demonstrated.
+
+The learner can take a skipped module up again from its page in the app,
+or by asking you.
 
 ## Cards
 

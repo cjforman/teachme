@@ -30,6 +30,10 @@ def cmd_status(args, content):
     widths = [max(len(row[i]) for row in table) for i in range(len(head))]
     for row in table:
         print("  ".join(cell.ljust(w) for cell, w in zip(row, widths)).rstrip())
+    skip = state.module_skip(store.read_events(args.unit))
+    if skip:
+        print(f"module skipped by the learner on {skip['ts'][:10]}"
+              + (f": {skip['reason']}" if skip.get("reason") else ""))
     return 0
 
 
@@ -93,19 +97,20 @@ def cmd_note(args, content):
 
 
 def cmd_wait(args, content, poll_s=1.0):
-    """Block until a session_end appended after this command started appears."""
+    """Block until a session_end or a module_skip appended after this command started appears.
+    The app logs a skip before it closes the open run, so a skip is always the event printed."""
     seen = len(store.read_events(args.unit))
     deadline = None if args.timeout is None else time.monotonic() + args.timeout
     while True:
         events = store.read_events(args.unit)
         for ev in events[seen:]:
-            if ev.get("type") == "session_end":
+            if ev.get("type") in ("session_end", "module_skip"):
                 print(json.dumps(ev, ensure_ascii=False))
                 print(f"pending attempts: {len(state.pending_attempts(events))}")
                 return 0
         seen = len(events)
         if deadline is not None and time.monotonic() >= deadline:
-            print("timeout: no session_end", file=sys.stderr)
+            print("timeout: no session_end or module_skip", file=sys.stderr)
             return 2
         time.sleep(poll_s if deadline is None else max(0.0, min(poll_s, deadline - time.monotonic())))
 
@@ -147,7 +152,7 @@ def build_parser():
     i.add_argument("--origin", default="human", choices=["human", "agent"])
     n = add("note", cmd_note, "append a teacher note")
     n.add_argument("--text", required=True)
-    w = add("wait", cmd_wait, "block until the next session_end")
+    w = add("wait", cmd_wait, "block until the next session_end or module_skip")
     w.add_argument("--timeout", type=float, default=None)
     a = add("app", cmd_app, "launch the Streamlit app")
     a.add_argument("--port", type=int, default=8765)

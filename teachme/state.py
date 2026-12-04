@@ -173,6 +173,17 @@ def unfinished_run(events):
     return None
 
 
+def module_skip(events):
+    """The learner's latest `module_skip` event, or None if there is none or a session was
+    started after it. Starting a session takes the module up again."""
+    for e in reversed(events):
+        if e.get("type") == "session_start":
+            return None
+        if e.get("type") == "module_skip":
+            return e
+    return None
+
+
 def step_from_choice(value, current):
     """The step index that a "Go to step" choice names, or None if it names no step up to `current`.
 

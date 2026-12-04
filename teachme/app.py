@@ -191,6 +191,29 @@ def end_run(completed):
         ss.pop(k, None)
 
 
+def on_skip():
+    """The learner skips the rest of this module. The skip is logged before the open run is
+    closed, so whoever is woken by the `session_end` finds the skip already in the log."""
+    events = store.read_events(UNIT)
+    ev = {"type": "module_skip", "id": str(uuid.uuid4())}
+    reason = ss.get("skip_reason", "").strip()
+    if reason:
+        ev["reason"] = reason
+    open_run = state.unfinished_run(events)  # from the log: the page may not hold the run
+    if open_run:
+        ev.update(session=open_run[0], run=open_run[1])
+        if ss.get("run") == open_run[1]:
+            ev["step"] = ss.step
+    log(ev)
+    if open_run:
+        start = next(e for e in events if e.get("type") == "session_start" and e.get("run") == open_run[1])
+        log({"type": "session_end", "run": open_run[1], "session": open_run[0],
+             "elapsed_s": round(seconds_since(start["ts"])), "completed": False})
+    for k in RUN_KEYS + ("finished", "stopped"):
+        ss.pop(k, None)
+    ss.skip_reason = ""
+
+
 def on_dispute(attempt_id, key):
     text = ss.get(key, "").strip()
     if text:
@@ -226,6 +249,9 @@ def show_rubric(item, grade):
 
 def page_session(content, events):
     sessions = {s["id"]: s for s in content["sessions"]}
+    skip = state.module_skip(events)
+    if skip:
+        return show_skipped(skip, content, events)
     if "finished" in ss:
         return show_summary(ss.finished, events)
     if ss.pop("stopped", False):
@@ -397,6 +423,21 @@ def pre_start(content, events):
     st.button("Start", key="start", on_click=on_start, args=(s["id"],), type="primary")
 
 
+def show_skipped(skip, content, events):
+    st.header("Module skipped")
+    st.write(f"You skipped this module on {skip['ts'][:10]}"
+             + (f", and gave this reason: {skip['reason']}" if skip.get("reason") else "."))
+    st.markdown("Skipping is not evidence. Nothing in this module counts as understood, and the "
+                "**Ledger** page shows its claims as they were.")
+    st.markdown("**What comes next.** The teacher starts the next module and gives you its address. "
+                "If the teacher has not said so in Claude Code, tell the teacher: **next module**.")
+    s = state.next_session(content, events)
+    if s is None:
+        st.caption("To take this module after all, tell the teacher.")
+    else:
+        st.button("Take this module after all", key="unskip", on_click=on_start, args=(s["id"],))
+
+
 def show_summary(run, events):
     grades = state.latest_grades(events)
     results = [state.result_of(a["id"], grades) for a in state.attempts(events) if a.get("run") == run]
@@ -529,6 +570,13 @@ st.sidebar.text_area("Comment on the teaching", key="comment_text",
 st.sidebar.button("Send", key="comment", on_click=on_comment)
 if ss.get("comment_msg"):
     st.sidebar.caption(ss.comment_msg)
+if not state.module_skip(EVENTS):
+    with st.sidebar.popover("Skip this module"):
+        st.markdown("Leave this module and go on to the next one. Skipping is not evidence: nothing "
+                    "in this module will count as understood. A session that is open is closed.")
+        st.text_area("Why? (optional)", key="skip_reason",
+                     help="For example: I know this already. The teacher reads it.")
+        st.button("Skip the module", key="skip", on_click=on_skip)
 errors, _ = validate(CONTENT)
 if errors:
     st.sidebar.warning(f"{len(errors)} validation error(s). Run `python -m teachme validate`.")
