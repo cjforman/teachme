@@ -30,6 +30,10 @@ Status: early, and in daily use by its author. Expect it to change.
    the teaching, and writes the next session from what they show.
 6. A claim counts as held only after you pass it again on a later day.
 
+Each question page links the source materials, so you can open the paper
+or a reference in a new browser tab while you answer. A closed-book session
+leaves the links off.
+
 You can skip a module from the app. A skipped module counts for nothing:
 the teacher moves on, and still reports the module as not demonstrated.
 
@@ -42,7 +46,8 @@ every answer. Nothing is sent anywhere by teachme itself.
 
 ## Install
 
-teachme needs Python 3.11 or later, with Streamlit:
+teachme needs Python 3.11 or later, with a recent Streamlit (one that has
+`st.App`; teachme is tested with Streamlit 1.67):
 
 ```bash
 python -m pip install streamlit
@@ -119,6 +124,8 @@ changes nothing on your machine outside its own process.
   can.
 - `teachme/cli.py`: `python -m teachme validate|status|pending|review|grade|reply|idea|note|wait|app <unit_dir>`.
 - `teachme/app.py`: the Streamlit app.
+- `teachme/serve.py`: the app's launcher. It runs the app and sends a
+  unit's source files to the browser when you click their links.
 - `teachme/.streamlit/config.toml`: the app's look (a black page, so the
   colours of a mark stand out).
 - `tests/`: the tests, and a small demonstration unit on radioactive

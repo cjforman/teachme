@@ -30,7 +30,7 @@ written there.
 ```toml
 id = "decay.M1"
 title = "Half-life from the decay law"
-paper = "docs/draft.md"   # optional
+paper = "docs/draft.md"   # optional; if it names a file, the app lists it first among the source materials
 budget_minutes = 25      # optional; leave it out (or 0) and the app shows no clock and no time warning
 max_new_claims = 5
 scope_in = ["..."]
@@ -39,8 +39,14 @@ scope_out = ["..."]
 [[source]]
 key = "author2020"
 cite = "A. Author & B. Author, Journal Name 12, 345 (2020)"
-path = "references/pdf/..."     # optional
+path = "references/pdf/..."     # optional: a file on this machine
+url = "https://doi.org/..."     # optional: a web address
 ```
+
+A relative `path` (and a relative `paper`) is looked for in the project
+directory, which is the parent of the teacher root, and then in the unit
+directory. The app links each source from the question pages (section 5),
+so give every source a `path` or a `url` where one exists.
 
 ### claims.toml
 
@@ -126,6 +132,7 @@ The `missed` keys of an mcq are authored option indexes as strings, as in
 id = "S1"
 title = "The decay law, then half-life"
 status = "ready"         # draft | ready
+closed_book = true       # optional: the question pages of this session show no links to the source materials
 steps = ["item:d1", "item:d2", "card:c1", "item:i1"]
 ```
 
@@ -220,7 +227,7 @@ a line with its `$$` fences (Streamlit draws `$$x$$` written on one line as
 small in-line maths; each `$$` goes on a line of its own); a claim with a
 required level that no item covers; a numeric prompt that asks for decimal
 places with no `decimals` set; an item with no points; an item with no
-`intuition`.
+`intuition`; a source whose `path` names a file that was not found.
 
 ## 4. CLI
 
@@ -237,7 +244,7 @@ places with no `decimals` set; an item with no points; an item with no
 | `idea --text TEXT [--origin agent]` | appends an `idea` event and rewrites `ideas.md` |
 | `note --text TEXT` | appends a `note` event by the teacher |
 | `wait [--timeout SECONDS]` | blocks, polling the log once a second, until a `session_end` or a `module_skip` newer than the command's start appears; prints the first such event and the count of pending attempts; exit 0. A skip made during a run is logged before that run's `session_end`, so the event printed is then the `module_skip`. On timeout exit 2. |
-| `app [--port N]` | launches the Streamlit app on the unit |
+| `app [--port N]` | launches the Streamlit app on the unit (through `teachme/serve.py`, section 5) |
 
 Each `working` entry has attempt, ts, item, claim, kind, prompt, response,
 working, result, feedback (of the app grade) and points (`id`, `must`); an
@@ -250,8 +257,16 @@ it was raised, and the text verbatim.
 
 ## 5. The app
 
-Launched as `streamlit run teachme/app.py -- --unit <unit_dir>`; the
-`TEACHME_UNIT` environment variable is the fallback.
+Launched as `streamlit run teachme/serve.py -- --unit <unit_dir>`; the
+`TEACHME_UNIT` environment variable is the fallback. `serve.py` is the
+launcher. It runs the page, `teachme/app.py`, and answers one more address,
+`/source/<n>`, with source file number n of the unit, counted from 0 in the
+order of `store.sources`: the paper, if `paper` names a file, then every
+`[[source]]`. Only those files can be fetched. A PDF or an image is shown
+by the browser; a text file (`.md`, `.txt`, `.tex`, `.bib`, `.py` and the
+like) is shown as plain text; anything else is downloaded. The launcher
+needs a Streamlit that has `st.App`. `app.py` run on its own still works,
+and then names each source file without linking it.
 
 **Sidebar, on every page:** unit title; page selector; a "Park a thought"
 text area and button that appends an `idea` event (with session and step if
@@ -306,6 +321,15 @@ a `session_end` for that run with `completed: false`.
   `elapsed_s`.
 - A card step shows title and body, and a Continue button. Log
   `card_shown` with the dwell time.
+- Above the prompt of every item step, also when looking back, a collapsed
+  list "Source materials (n)" with one line per source: the `cite` (or the
+  `key`), linked to `source/<n>` if the source has a file, else to its
+  `url`. A source with both gets a second link, "on the web". A source with
+  neither is named without a link, and a `path` that was not found is
+  shown as not found. Links open in a new browser tab, so the answer being
+  typed is kept. A unit with no sources has no list. In a session with
+  `closed_book = true` the list is replaced by one line saying that the
+  session is closed book. Card steps have no list.
 - An item step shows the prompt, the answer control, and a confidence
   choice (1 guess, 2 unsure, 3 fairly sure, 4 certain) that must be set
   before Submit is enabled. For mcq and numeric, a text area "Your working

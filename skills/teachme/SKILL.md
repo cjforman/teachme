@@ -107,7 +107,25 @@ not install packages or change shell start-up files without being asked.
    session is done, name the next module from the module map and start
    its first session the same way; the user can always say stop.
 8. **Retest.** A claim is held only after a pass on a later day. A module
-   ends with a closed-book defence session.
+   ends with a closed-book defence session: set `closed_book = true` on
+   that session, and the app leaves the source links off its questions.
+
+## Source materials in the app
+
+Every question page has a "Source materials" list that links each
+`[[source]]` of `unit.toml`, so the learner can open the paper or a
+reference while answering. For that to work:
+
+- Give each source a `path` (a file on this machine, written relative to
+  the project directory) or a `url`, or both. A source with neither is
+  only named.
+- If the thing being taught is a file, name it in `paper` as a path and
+  nothing else. It is then listed first.
+- `validate` warns about a `path` that does not exist. Fix the path; do
+  not leave the warning.
+- Questions are open book unless the session says `closed_book = true`.
+  Write an open-book question so that finding the sentence in the source
+  does not answer it.
 
 ## When the learner skips a module
 

@@ -1,6 +1,9 @@
 """The store on disk: five TOML content files and an append-only event log."""
 
+import argparse
 import json
+import os
+import sys
 import tomllib
 from datetime import datetime
 from pathlib import Path
@@ -65,6 +68,41 @@ def teacher_root(unit_dir):
         if parent.name == "teacher":
             return parent
     return unit_dir
+
+
+def unit_arg():
+    """The unit directory the app was launched on: `--unit <dir>`, else env TEACHME_UNIT."""
+    p = argparse.ArgumentParser(add_help=False)
+    p.add_argument("--unit")
+    args, _ = p.parse_known_args(sys.argv[1:])
+    return args.unit or os.environ.get("TEACHME_UNIT")
+
+
+def _find_file(unit_dir, path):
+    """A path from unit.toml as a file on this machine, or None. A relative path is looked for
+    in the project directory (the parent of the teacher root), then in the unit directory."""
+    unit_dir, root = Path(unit_dir).resolve(), teacher_root(unit_dir)
+    bases = [unit_dir] if root == unit_dir else [root.parent, unit_dir]
+    return next((f for f in (base / path for base in bases) if f.is_file()), None)
+
+
+def sources(content):
+    """The unit's source materials, in the order the app lists and numbers them: the paper, if
+    `paper` names a file, then every `[[source]]`. Each entry has a `label`, and whichever of
+    these apply: `file` (a Path that exists), `url`, `missing` (a `path` that was not found)."""
+    unit, found = content["unit"], []
+    paper = _find_file(content["dir"], unit["paper"]) if isinstance(unit.get("paper"), str) else None
+    if paper:
+        found.append({"label": f"The paper: {paper.name}", "file": paper})
+    for s in unit.get("source", []):
+        entry = {"label": str(s.get("cite") or s.get("key") or "Source")}
+        if s.get("path"):
+            file = _find_file(content["dir"], str(s["path"]))
+            entry.update({"file": file} if file else {"missing": str(s["path"])})
+        if s.get("url"):
+            entry["url"] = str(s["url"])
+        found.append(entry)
+    return found
 
 
 def find_units(root):

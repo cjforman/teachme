@@ -116,7 +116,7 @@ def cmd_wait(args, content, poll_s=1.0):
 
 
 def cmd_app(args, content):
-    app = Path(__file__).with_name("app.py")
+    app = Path(__file__).with_name("serve.py")  # the launcher: the page, and the unit's source files
     cmd = [sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(args.port),
            "--server.address", "localhost", "--browser.gatherUsageStats", "false",
            "--", "--unit", str(Path(args.unit).resolve())]

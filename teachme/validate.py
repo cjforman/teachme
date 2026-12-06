@@ -1,4 +1,5 @@
 """Validation (SPEC section 3). validate(content) -> (errors, warnings)."""
+from teachme import store
 from teachme.grading import band
 
 LEVELS = {"recall", "explain", "apply", "defend"}
@@ -145,6 +146,12 @@ def validate(content):
                     errors.append(f"session {sid}: ready but claim {cid} is {status or 'unverified'}, not verified")
             if len(new) > max_new:
                 errors.append(f"session {sid}: introduces {len(new)} new claims (max_new_claims = {max_new})")
+
+    if content.get("dir"):
+        for s in store.sources(content):
+            if s.get("missing"):
+                warnings.append(f"source {s['label']!r}: the file {s['missing']!r} was not found, "
+                                "so the app cannot link to it")
 
     for c in content["claims"]:
         for lv in c.get("levels", []):

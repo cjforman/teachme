@@ -1,9 +1,11 @@
 """The Streamlit app (SPEC section 5).
 
-streamlit run teachme/app.py -- --unit <unit_dir>     (fallback: env TEACHME_UNIT)
+streamlit run teachme/serve.py -- --unit <unit_dir>     (fallback: env TEACHME_UNIT)
+
+serve.py is the launcher: it runs this page and also serves the unit's source files. This
+page run on its own works, but names the source files without linking them.
 """
 
-import argparse
 import os
 import random
 import sys
@@ -25,14 +27,8 @@ ALERT = {"pass": st.success, "partial": st.warning, "fail": st.error}
 CONFIDENCE = {1: "1 guess", 2: "2 unsure", 3: "3 fairly sure", 4: "4 certain"}
 RESULT_WORD = {"pass": "right", "partial": "partly right", "fail": "wrong", "pending": "waiting for the teacher"}
 RUN_KEYS = ("run", "session_id", "step", "step_start", "fb", "view", "away", "draft")
+SOURCE_LINKS = bool(os.environ.get("TEACHME_SOURCE_LINKS"))  # set by serve.py, which answers source/<n>
 ss = st.session_state
-
-
-def unit_arg():
-    p = argparse.ArgumentParser(add_help=False)
-    p.add_argument("--unit")
-    args, _ = p.parse_known_args(sys.argv[1:])
-    return args.unit or os.environ.get("TEACHME_UNIT")
 
 
 def seconds_since(ts):
@@ -230,6 +226,31 @@ def show_answer(item, response):
     return str(response)
 
 
+def show_sources(content, session):
+    """On a question page: links to the unit's source materials. A closed-book session has none."""
+    if session.get("closed_book"):
+        st.caption("Closed book: answer from memory. This session has no links to the source materials.")
+        return
+    found = store.sources(content)
+    if not found:
+        return
+    with st.expander(f"Source materials ({len(found)})"):
+        for n, s in enumerate(found):
+            label = s["label"].replace("[", "\\[").replace("]", "\\]")
+            if s.get("file") and SOURCE_LINKS:
+                line = f"[{label}](source/{n})" + (f" · [on the web]({s['url']})" if s.get("url") else "")
+            elif s.get("url"):
+                line = f"[{label}]({s['url']})"
+            elif s.get("file"):
+                line = f"{label} (file: `{s['file']}`)"
+            elif s.get("missing"):
+                line = f"{label} (file not found: `{s['missing']}`)"
+            else:
+                line = f"{label} (no file or web address is recorded for this source)"
+            st.markdown("- " + line)
+        st.caption("Each link opens in a new browser tab. Your answer on this page is kept.")
+
+
 def show_rubric(item, grade):
     """After grading: the rubric points with what was missed, the explanation, the picture."""
     missed = grade.get("missed")
@@ -317,6 +338,7 @@ def page_session(content, events):
             st.button("Continue", key=f"cont_{run}_{k}", on_click=on_card_continue, args=(ref,), type="primary")
     else:
         item = next(i for i in content["items"] if i["id"] == ref)
+        show_sources(content, s)
         if shown == k:
             show_item(item, run, k)
         else:
@@ -546,7 +568,7 @@ def page_comments(content, events):
 # ---------- main ----------
 
 st.set_page_config(page_title="teachme", layout="centered")
-UNIT = unit_arg()
+UNIT = store.unit_arg()
 if not UNIT:
     st.error("No unit given. Launch with `streamlit run teachme/app.py -- --unit <unit_dir>` "
              "or set TEACHME_UNIT.")

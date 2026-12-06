@@ -8,3 +8,13 @@ scope_out = ["Decay chains", "Statistical fluctuations"]
 [[source]]
 key = "textbook"
 cite = "Any introductory physics textbook, chapter on radioactivity"
+
+[[source]]
+key = "summary"
+cite = "The decay law and the half-life: a one-page summary"
+path = "source/decay_law.md"
+
+[[source]]
+key = "wikipedia"
+cite = "Wikipedia, Half-life"
+url = "https://en.wikipedia.org/wiki/Half-life"

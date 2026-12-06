@@ -197,3 +197,8 @@ def test_numeric_decimals_and_near_are_checked():
     assert any("near[0]" in e and "partial or fail" in e for e in errors)
     _, warnings = mutate(lambda c: by_id(c["items"], "i2").update(prompt="Give two decimal places.", decimals=None))
     assert any("decimals" in w for w in warnings)
+
+
+def test_source_file_not_found_is_a_warning():
+    errors, warnings = mutate(lambda c: c["unit"]["source"].append({"key": "k", "cite": "Gone", "path": "no/such.pdf"}))
+    assert errors == [] and any("'Gone'" in w and "no/such.pdf" in w for w in warnings)

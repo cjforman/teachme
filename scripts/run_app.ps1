@@ -17,5 +17,5 @@ $UnitPath = (Resolve-Path -LiteralPath $Unit).Path
 
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 # Bound to localhost: the app is not reachable from the network.
-& $Python -m streamlit run (Join-Path "teachme" "app.py") --server.port $Port --server.address localhost --server.headless true --browser.gatherUsageStats false -- --unit $UnitPath
+& $Python -m streamlit run (Join-Path "teachme" "serve.py") --server.port $Port --server.address localhost --server.headless true --browser.gatherUsageStats false -- --unit $UnitPath
 exit $LASTEXITCODE

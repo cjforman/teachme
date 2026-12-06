@@ -365,3 +365,35 @@ def test_skip_module_before_starting(unit, monkeypatch):
     assert any(h.value == "Module skipped" for h in at.header) and at.button(key="unskip")
     at = AppTest.from_file(APP, default_timeout=30).run()   # the page is reloaded: still skipped
     assert any(h.value == "Module skipped" for h in at.header)
+
+
+def test_question_pages_link_the_source_materials(unit, monkeypatch):
+    monkeypatch.setenv("TEACHME_UNIT", str(unit))
+    monkeypatch.setenv("TEACHME_SOURCE_LINKS", "1")   # as when serve.py launched the page
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.expander   # nothing before the session starts
+    at.button(key="start").click().run()   # step 0 is a question
+    assert [e.label for e in at.expander] == ["Source materials (3)"]
+    lines = [m.value for m in at.expander[0].markdown]
+    assert lines[0].startswith("- Any introductory physics textbook") and "no file or web address" in lines[0]
+    assert lines[1] == "- [The decay law and the half-life: a one-page summary](source/1)"
+    assert lines[2] == "- [Wikipedia, Half-life](https://en.wikipedia.org/wiki/Half-life)"
+    start_at_step(unit, 1)   # a card
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert at.session_state["step"] == 1 and not at.expander
+
+    monkeypatch.delenv("TEACHME_SOURCE_LINKS")   # the page run on its own: the file is named, not linked
+    start_at_step(unit, 2)
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert "(source/" not in at.expander[0].markdown[1].value and "decay_law.md" in at.expander[0].markdown[1].value
+
+
+def test_closed_book_session_has_no_source_links(unit, monkeypatch):
+    monkeypatch.setenv("TEACHME_UNIT", str(unit))
+    monkeypatch.setenv("TEACHME_SOURCE_LINKS", "1")
+    p = unit / "sessions.toml"
+    p.write_text(p.read_text(encoding="utf-8").replace('status = "ready"', 'status = "ready"\nclosed_book = true'),
+                 encoding="utf-8")
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.button(key="start").click().run()
+    assert not at.exception and not at.expander and any("Closed book" in c.value for c in at.caption)
