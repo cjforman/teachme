@@ -98,9 +98,9 @@ def cmd_note(args, content):
 
 def cmd_wait(args, content, poll_s=1.0):
     """Block until a session_end or a module_skip appended after this command started appears.
-    The app logs a skip before it closes the open run, so a skip is always the event printed."""
+    The app logs a skip before it closes the open run, so a skip is always the event printed.
+    There is no time limit: the learner takes as long as the learner takes."""
     seen = len(store.read_events(args.unit))
-    deadline = None if args.timeout is None else time.monotonic() + args.timeout
     while True:
         events = store.read_events(args.unit)
         for ev in events[seen:]:
@@ -109,10 +109,7 @@ def cmd_wait(args, content, poll_s=1.0):
                 print(f"pending attempts: {len(state.pending_attempts(events))}")
                 return 0
         seen = len(events)
-        if deadline is not None and time.monotonic() >= deadline:
-            print("timeout: no session_end or module_skip", file=sys.stderr)
-            return 2
-        time.sleep(poll_s if deadline is None else max(0.0, min(poll_s, deadline - time.monotonic())))
+        time.sleep(poll_s)
 
 
 def cmd_app(args, content):
@@ -152,8 +149,7 @@ def build_parser():
     i.add_argument("--origin", default="human", choices=["human", "agent"])
     n = add("note", cmd_note, "append a teacher note")
     n.add_argument("--text", required=True)
-    w = add("wait", cmd_wait, "block until the next session_end or module_skip")
-    w.add_argument("--timeout", type=float, default=None)
+    add("wait", cmd_wait, "block, with no time limit, until the next session_end or module_skip")
     a = add("app", cmd_app, "launch the Streamlit app")
     a.add_argument("--port", type=int, default=8765)
     return p

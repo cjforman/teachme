@@ -243,7 +243,7 @@ places with no `decimals` set; an item with no points; an item with no
 | `reply <id> --text TEXT` | appends a `reply` event to a teaching comment or dispute; refuses an unknown id |
 | `idea --text TEXT [--origin agent]` | appends an `idea` event and rewrites `ideas.md` |
 | `note --text TEXT` | appends a `note` event by the teacher |
-| `wait [--timeout SECONDS]` | blocks, polling the log once a second, until a `session_end` or a `module_skip` newer than the command's start appears; prints the first such event and the count of pending attempts; exit 0. A skip made during a run is logged before that run's `session_end`, so the event printed is then the `module_skip`. On timeout exit 2. |
+| `wait` | blocks, with no time limit, polling the log once a second, until a `session_end` or a `module_skip` newer than the command's start appears; prints the first such event and the count of pending attempts; exit 0. A skip made during a run is logged before that run's `session_end`, so the event printed is then the `module_skip`. |
 | `app [--port N]` | launches the Streamlit app on the unit (through `teachme/serve.py`, section 5) |
 
 Each `working` entry has attempt, ts, item, claim, kind, prompt, response,

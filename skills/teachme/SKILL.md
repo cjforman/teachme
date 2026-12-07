@@ -94,6 +94,13 @@ not install packages or change shell start-up files without being asked.
    the user the address, offer the teacher in the room (see that section),
    and stop talking. Do not summarise the content in chat; the app is
    where it is read.
+   The learner has no time limit. `wait` has none either: it returns when
+   the learner finishes, stops or skips, whether that takes ten minutes or
+   three days. Run it as a background command, so that your tool's own
+   limit on a command does not end it. Do not set a limit of your own, do
+   not tell the learner how long they have, and do not check on them or
+   remark on the time taken. If `wait` is ended before the session is, start it
+   again in the background and say nothing.
 6. **Grade and triage** when `wait` returns or the user says "grade" (see
    below). If `wait` returns a `module_skip`, see "When the learner skips
    a module".

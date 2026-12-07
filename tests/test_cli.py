@@ -2,6 +2,8 @@ import json
 import threading
 import time
 
+import pytest
+
 from teachme import store
 from teachme.cli import main
 
@@ -101,28 +103,44 @@ def test_note(unit):
     assert store.read_events(unit)[-1] == {**store.read_events(unit)[-1], "type": "note", "author": "teacher"}
 
 
-def test_wait_times_out(unit, capsys):
-    store.append_event(unit, {"type": "session_end", "run": "old", "session": "S1", "elapsed_s": 1,
-                              "completed": True})  # older than the command: ignored
-    t0 = time.monotonic()
-    assert main(["wait", str(unit), "--timeout", "0.5"]) == 2
-    assert time.monotonic() - t0 < 3
+def wait_while(unit, later):
+    """Run `wait` on the unit while `later` runs beside it. `wait` has no time limit of its own,
+    so the test gives up after 10 seconds instead of hanging. Returns wait's exit code."""
+    codes = []
+    waiting = threading.Thread(target=lambda: codes.append(main(["wait", str(unit)])), daemon=True)
+    waiting.start()
+    later()
+    waiting.join(10)
+    assert not waiting.is_alive(), "wait did not return"
+    return codes[0]
+
+
+def test_wait_has_no_time_limit(unit, capsys):
+    with pytest.raises(SystemExit):   # the old option is refused
+        main(["wait", str(unit), "--timeout", "5"])
+    assert "--timeout" in capsys.readouterr().err
+    waiting = threading.Thread(target=lambda: main(["wait", str(unit)]), daemon=True)
+    waiting.start()
+    waiting.join(2.5)
+    assert waiting.is_alive()   # still waiting: nothing has ended
+    store.append_event(unit, {"type": "session_end", "run": "r", "session": "S1", "elapsed_s": 1, "completed": True})
+    waiting.join(10)
+    assert not waiting.is_alive()
 
 
 def test_wait_sees_new_session_end(unit, capsys):
     add_attempt(unit, "f1")
+    store.append_event(unit, {"type": "session_end", "run": "old", "session": "S1", "elapsed_s": 1,
+                              "completed": True})  # older than the command: ignored
 
     def later():
-        time.sleep(0.5)
+        time.sleep(1.5)
         store.append_event(unit, {"type": "session_end", "run": "r", "session": "S1", "elapsed_s": 60,
                                   "completed": True})
 
-    th = threading.Thread(target=later)
-    th.start()
-    assert main(["wait", str(unit), "--timeout", "10"]) == 0
-    th.join()
+    assert wait_while(unit, later) == 0
     out = capsys.readouterr().out
-    assert '"session_end"' in out and "pending attempts: 1" in out
+    assert '"session_end"' in out and '"old"' not in out and "pending attempts: 1" in out
 
 
 def test_wait_sees_a_module_skip_and_status_reports_it(unit, capsys):
@@ -132,10 +150,7 @@ def test_wait_sees_a_module_skip_and_status_reports_it(unit, capsys):
         store.append_event(unit, {"type": "session_end", "run": "r", "session": "S1", "elapsed_s": 60,
                                   "completed": False})
 
-    th = threading.Thread(target=later)
-    th.start()
-    assert main(["wait", str(unit), "--timeout", "10"]) == 0
-    th.join()
+    assert wait_while(unit, later) == 0
     out = capsys.readouterr().out
     assert '"module_skip"' in out and '"session_end"' not in out and "pending attempts: 0" in out
 
